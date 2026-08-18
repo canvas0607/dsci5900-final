@@ -1,0 +1,4 @@
+interface:
+  display_name: "零售项目中文展示"
+  short_description: "统一零售数据分析项目中的中文图表、报告、文档与程序输出"
+  default_prompt: "Use $retail-chinese-display to keep every user-facing project display in Chinese."
