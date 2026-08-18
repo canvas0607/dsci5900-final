@@ -30,3 +30,4 @@
 - 文件：`deliverables/prompt_log.pdf`
 - 格式：PDF
 - 内容：SQL/Python 原始提示词、AI 代码问题、人工修改、伪代码转换及验证证据
+- Git 状态：本地生成文件，由 `.gitignore` 排除，不提交到代码仓库

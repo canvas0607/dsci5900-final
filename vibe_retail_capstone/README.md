@@ -33,7 +33,7 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 ## 项目文档
 
 - `deliverables/pipeline_flowchart.md`：Markdown + Mermaid 数据流水线流程图
-- `deliverables/prompt_log.pdf`：正式提示词日志
+- `deliverables/prompt_log.pdf`：正式提示词日志（本地生成，不提交 Git）
 - `SUBMISSION_CHECKLIST.md`：作业要求与提交文件对照表
 - `deliverables/final_report.md`：整合数据流水线、分析、图表和预测的完整中文报告
 
@@ -46,7 +46,7 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 - `deliverables/forecast/forecast_summary_by_product.csv`
 - `deliverables/results_preview.md`
 
-这些运行产物不包含在当前代码提交中。
+这些运行产物只保留在本地，并由 `.gitignore` 排除，不包含在代码提交中。
 
 ## 指标定义
 
