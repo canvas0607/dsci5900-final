@@ -1,0 +1,9 @@
+sale_id,sale_date,product_id,product_name,category,store_id,store_location,quantity,cost_price,retail_price,total_amount,estimated_profit
+501,2025-10-01,101,Wireless Headphones,Electronics,201,New York,2,45.0,89.99,179.98,89.98
+502,2025-10-01,103,Office Chair,Furniture,202,Los Angeles,1,60.0,129.99,129.99,69.99
+503,2025-10-02,102,Bluetooth Speaker,Electronics,201,New York,3,20.0,49.99,149.97,89.97
+504,2025-10-02,104,Laptop Charger,Electronics,203,Chicago,5,15.0,34.99,174.95,99.95
+505,2025-10-03,105,Desk Lamp,Furniture,202,Los Angeles,2,25.0,59.99,119.98,69.98
+506,2025-10-03,101,Wireless Headphones,Electronics,203,Chicago,4,45.0,89.99,359.96,179.96
+507,2025-10-04,103,Office Chair,Furniture,201,New York,1,60.0,129.99,129.99,69.99
+508,2025-10-04,102,Bluetooth Speaker,Electronics,202,Los Angeles,2,20.0,49.99,99.98,59.98
