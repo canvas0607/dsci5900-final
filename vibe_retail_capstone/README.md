@@ -9,13 +9,15 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 
 ## 运行项目
 
-在 `vibe_retail_capstone` 目录中执行：
+在 `vibe_retail_capstone` 目录中运行单文件演示版：
 
 ```bash
-python src/retail_analysis.py
+.venv/bin/python src/retail_pipeline_demo.py
 ```
 
-程序每次运行都会重新创建 `retail.db` 和全部生成文件。
+该文件把 CSV 验证、SQLite/SQL、Pandas、列表与字典、三张图表和未来 7 天预测放在一个脚本中，便于从上到下讲解代码。所有展示代码均集中在该文件中。
+
+运行结束后打开 `deliverables/results_preview.md`，即可在一个页面中查看全部分析图和销售预测图。所有生成图片统一保存在 `deliverables/charts/`。
 
 ## 输入数据
 
@@ -26,17 +28,25 @@ python src/retail_analysis.py
 ## 主要代码
 
 - `sql/retail_analysis.sql`：多表连接、分组与关键绩效指标查询
-- `src/retail_analysis.py`：数据验证、数据库创建、分析及图表生成
+- `src/retail_pipeline_demo.py`：包含全部分析和预测步骤的单文件课堂演示版
 
-## 生成结果
+## 项目文档
 
-- `deliverables/pipeline_flowchart.png`：数据流水线流程图
-- `deliverables/charts/revenue_by_store.png`：各门店销售额
-- `deliverables/charts/units_by_product.png`：各产品销售数量
-- `deliverables/charts/category_revenue_profit.png`：各类别销售额与估算毛利润
-- `deliverables/exports/*.csv`：SQL 查询结果
-- `deliverables/structured_results.json`：列表和字典结构化结果
-- `deliverables/analysis_report.md`：分析报告
+- `deliverables/pipeline_flowchart.md`：Markdown + Mermaid 数据流水线流程图
+- `deliverables/prompt_log.pdf`：正式提示词日志
+- `SUBMISSION_CHECKLIST.md`：作业要求与提交文件对照表
+- `deliverables/final_report.md`：整合数据流水线、分析、图表和预测的完整中文报告
+
+## 运行时输出
+
+运行 `.venv/bin/python src/retail_pipeline_demo.py` 后，程序会重新生成：
+
+- `deliverables/charts/*.png`
+- `deliverables/forecast/forecast_next_7_days.csv`
+- `deliverables/forecast/forecast_summary_by_product.csv`
+- `deliverables/results_preview.md`
+
+这些运行产物不包含在当前代码提交中。
 
 ## 指标定义
 

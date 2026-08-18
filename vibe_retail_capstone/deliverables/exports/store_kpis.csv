@@ -1,4 +1,0 @@
-store_id,store_location,monthly_rent,transaction_count,total_units,total_revenue,average_sale_value,estimated_profit
-203,Chicago,1800.0,2,9,534.91,267.45,279.91
-201,New York,2500.0,3,6,459.94,153.31,249.94
-202,Los Angeles,3200.0,3,5,349.95,116.65,199.95
