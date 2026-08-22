@@ -15,7 +15,7 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 .venv/bin/python src/retail_pipeline_demo.py
 ```
 
-该文件把 CSV 验证、SQLite/SQL、Pandas、列表与字典、库存预警图和未来 7 天预测放在一个脚本中，便于从上到下讲解代码。所有展示代码均集中在该文件中。
+该文件把 CSV 验证、SQLite/SQL、Pandas、列表与字典、三张图表和未来 7 天预测放在一个脚本中，便于从上到下讲解代码。所有展示代码均集中在该文件中。
 
 运行结束后打开 `deliverables/results_preview.md`，即可在一个页面中查看全部分析图和销售预测图。所有生成图片统一保存在 `deliverables/charts/`。
 
@@ -24,7 +24,6 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 - `data/products.csv`：产品表
 - `data/sales.csv`：销售表
 - `data/stores.csv`：门店表
-- `data/inventory.csv`：同一统计期末的门店产品库存快照（项目样本数据）
 
 ## 主要代码
 
@@ -47,8 +46,6 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 - `deliverables/forecast/forecast_summary_by_product.csv`
 - `deliverables/results_preview.md`
 
-预测流程还会比较未来 7 天预测销量与当前库存，生成库存紧张及最低备货量预警图。最低备货量未包含安全库存和补货提前期。
-
 这些运行产物只保留在本地，并由 `.gitignore` 排除，不包含在代码提交中。
 
 ## 指标定义
@@ -57,6 +54,5 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 - 估算毛利润：`total_amount - cost_price × quantity`。
 - 平均单笔销售额：每条销售记录的 `total_amount` 平均值。
 - 潜在滞销产品：样本期内销量低于 3 件的产品。
-- 库存积压警告：同期库销比（当前库存 ÷ 同期销量）大于 3。
 
-库存快照与销售数据假设属于同一统计期；库销比阈值用于教学型风险筛查。数据没有客户编号，因此不进行客户层面的消费分析。
+数据中没有当前库存量和客户编号，因此本项目不会声称已经发生实际库存积压，也不会进行客户层面的消费分析。
