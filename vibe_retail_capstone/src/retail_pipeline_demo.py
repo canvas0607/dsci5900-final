@@ -12,6 +12,7 @@ CSV → 数据验证 → SQLite/SQL → Pandas → 列表/字典
 from __future__ import annotations
 
 import sqlite3
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -57,11 +58,12 @@ def font(size: int) -> ImageFont.FreeTypeFont:
 # 1. 读取并验证原始 CSV
 # =============================================================================
 
-def load_and_validate() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """读取三张关系表并检查字段、主键、外键和销售金额。"""
+def load_and_validate() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """读取关系表并检查字段、主键、外键、库存和销售金额。"""
     products = pd.read_csv(DATA_DIR / "products.csv")
     sales = pd.read_csv(DATA_DIR / "sales.csv", parse_dates=["sale_date"])
     stores = pd.read_csv(DATA_DIR / "stores.csv")
+    inventory = pd.read_csv(DATA_DIR / "inventory.csv", parse_dates=["snapshot_date"])
 
     assert products["product_id"].is_unique, "产品编号存在重复"
     assert stores["store_id"].is_unique, "门店编号存在重复"
@@ -69,6 +71,11 @@ def load_and_validate() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     assert set(sales["product_id"]).issubset(set(products["product_id"])), "存在未知产品"
     assert set(sales["store_id"]).issubset(set(stores["store_id"])), "存在未知门店"
     assert (sales["quantity"] > 0).all(), "销售数量必须为正数"
+    assert not inventory.duplicated(["product_id", "store_id"]).any(), "库存记录存在重复"
+    assert set(inventory["product_id"]).issubset(set(products["product_id"])), "库存表存在未知产品"
+    assert set(inventory["store_id"]).issubset(set(stores["store_id"])), "库存表存在未知门店"
+    assert (inventory["current_stock"] >= 0).all(), "库存数量不能为负数"
+    assert inventory["snapshot_date"].nunique() == 1, "库存快照日期必须一致"
 
     # 核对销售金额：数量 × 零售价应等于总金额。
     amount_check = sales.merge(
@@ -77,9 +84,12 @@ def load_and_validate() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     expected = amount_check["quantity"] * amount_check["retail_price"]
     assert (expected.sub(amount_check["total_amount"]).abs() < 0.01).all(), "销售金额错误"
 
-    print(f"产品：{len(products)} 种；门店：{len(stores)} 家；销售记录：{len(sales)} 笔")
+    print(
+        f"产品：{len(products)} 种；门店：{len(stores)} 家；"
+        f"销售记录：{len(sales)} 笔；库存记录：{len(inventory)} 条"
+    )
     print("数据质量检查：通过")
-    return products, sales, stores
+    return products, sales, stores, inventory
 
 
 # =============================================================================
@@ -265,6 +275,87 @@ def create_analysis_charts(
     return [store_chart, product_chart]
 
 
+def create_inventory_warning_chart(
+    products: pd.DataFrame,
+    sales: pd.DataFrame,
+    inventory: pd.DataFrame,
+) -> tuple[Path, pd.DataFrame]:
+    """用同期库存/销量计算库销比，并生成库存积压预警图。"""
+    units = sales.groupby("product_id", as_index=False).agg(
+        period_units_sold=("quantity", "sum")
+    )
+    stock = inventory.groupby("product_id", as_index=False).agg(
+        current_stock=("current_stock", "sum")
+    )
+    risk = products[["product_id", "product_name"]].merge(stock, on="product_id")
+    risk = risk.merge(units, on="product_id", how="left")
+    risk["period_units_sold"] = risk["period_units_sold"].fillna(0)
+    risk["inventory_sales_ratio"] = risk.apply(
+        lambda row: (
+            row["current_stock"] / row["period_units_sold"]
+            if row["period_units_sold"] > 0
+            else float("inf")
+        ),
+        axis=1,
+    )
+    risk["warning"] = risk.apply(
+        lambda row: (
+            "高风险：有库存但零销量"
+            if row["period_units_sold"] == 0 and row["current_stock"] > 0
+            else "积压警告"
+            if row["inventory_sales_ratio"] > 3
+            else "库存偏高"
+            if row["inventory_sales_ratio"] > 2
+            else "暂未预警"
+        ),
+        axis=1,
+    )
+    risk = risk.sort_values("inventory_sales_ratio", ascending=False)
+
+    image = Image.new("RGB", (1600, 930), "white")
+    draw = ImageDraw.Draw(image)
+    title = "低需求产品库存积压预警（同期库销比）"
+    title_box = draw.textbbox((0, 0), title, font=font(40))
+    draw.text(((1600 - title_box[2]) / 2, 40), title, font=font(40), fill="#172033")
+    draw.text((95, 112), "库销比 = 当前库存 ÷ 同期销量；超过 3 触发积压警告", font=font(23), fill="#596579")
+
+    left, top, right, row_height = 460, 180, 1400, 125
+    finite_values = risk["inventory_sales_ratio"].replace(float("inf"), pd.NA).dropna()
+    maximum = max(float(finite_values.max()) if not finite_values.empty else 1, 3.5) * 1.12
+    threshold_x = left + int(3 / maximum * (right - left))
+    draw.line((threshold_x, top - 15, threshold_x, top + row_height * len(risk) - 25), fill="#D32F2F", width=4)
+    draw.text((threshold_x + 8, top - 48), "警戒线 3", font=font(20), fill="#D32F2F")
+
+    for index, row in enumerate(risk.itertuples(index=False)):
+        y = top + index * row_height
+        ratio = float(row.inventory_sales_ratio)
+        display_ratio = maximum if ratio == float("inf") else ratio
+        color = "#D32F2F" if ratio > 3 else "#F9A825" if ratio > 2 else "#2E7D32"
+        label = PRODUCT_NAME_ZH.get(row.product_name, row.product_name)
+        draw.text((35, y + 12), label, font=font(26), fill="#172033")
+        draw.text(
+            (35, y + 52),
+            f"库存 {int(row.current_stock)}｜销量 {int(row.period_units_sold)}",
+            font=font(19),
+            fill="#596579",
+        )
+        width = int(display_ratio / maximum * (right - left))
+        draw.rounded_rectangle((left, y + 8, left + width, y + 65), radius=10, fill=color)
+        ratio_text = "∞" if ratio == float("inf") else f"{ratio:.2f}"
+        draw.text((left + width + 12, y + 11), f"{ratio_text}  {row.warning}", font=font(21), fill=color)
+
+    draw.text(
+        (155, 865),
+        "项目假设：库存快照与销量属于同一统计期；阈值仅用于教学型风险筛查",
+        font=font(21),
+        fill="#596579",
+    )
+    path = CHART_DIR / "inventory_overstock_warning.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+    return path, risk
+
+
 # =============================================================================
 # 5. 未来 7 天销售基线预测
 # =============================================================================
@@ -360,6 +451,95 @@ def summarize_and_chart_forecast(forecast: pd.DataFrame, mae: float) -> Path:
     return chart
 
 
+def create_restock_warning_chart(
+    forecast: pd.DataFrame,
+    inventory: pd.DataFrame,
+) -> tuple[Path, pd.DataFrame]:
+    """比较未来 7 天预测销量与当前库存，并给出最低备货预警。"""
+    demand = forecast.groupby(
+        ["product_id", "product_name_zh"], as_index=False
+    ).agg(forecast_7_day_units=("forecast_daily_units", "sum"))
+    stock = inventory.groupby("product_id", as_index=False).agg(
+        current_stock=("current_stock", "sum")
+    )
+    warning = demand.merge(stock, on="product_id")
+    warning["projected_stock_after_7_days"] = (
+        warning["current_stock"] - warning["forecast_7_day_units"]
+    )
+    warning["minimum_restock_units"] = warning.apply(
+        lambda row: max(
+            0, math.ceil(row["forecast_7_day_units"] - row["current_stock"])
+        ),
+        axis=1,
+    )
+    warning["status"] = warning.apply(
+        lambda row: (
+            f"库存紧张｜建议至少备货 {int(row.minimum_restock_units)} 件"
+            if row.minimum_restock_units > 0
+            else "库存可覆盖预测需求"
+        ),
+        axis=1,
+    )
+    warning = warning.sort_values("forecast_7_day_units", ascending=False)
+
+    image = Image.new("RGB", (1700, 980), "white")
+    draw = ImageDraw.Draw(image)
+    title = "未来 7 天销量预测与库存紧张预警"
+    title_box = draw.textbbox((0, 0), title, font=font(40))
+    draw.text(((1700 - title_box[2]) / 2, 38), title, font=font(40), fill="#172033")
+    draw.text(
+        (105, 108),
+        "蓝色 = 预测销量｜灰色 = 当前库存｜预测销量超过库存时触发备货预警",
+        font=font(22),
+        fill="#596579",
+    )
+
+    left, top, right, row_height = 420, 180, 1370, 135
+    maximum = max(
+        float(warning["forecast_7_day_units"].max()),
+        float(warning["current_stock"].max()),
+    ) * 1.12
+    for index, row in enumerate(warning.itertuples(index=False)):
+        y = top + index * row_height
+        name = row.product_name_zh
+        forecast_units = float(row.forecast_7_day_units)
+        current_stock = float(row.current_stock)
+        forecast_width = int(forecast_units / maximum * (right - left))
+        stock_width = int(current_stock / maximum * (right - left))
+        warning_color = "#D32F2F" if row.minimum_restock_units > 0 else "#2E7D32"
+
+        draw.text((35, y + 18), name, font=font(25), fill="#172033")
+        draw.rounded_rectangle(
+            (left, y + 5, left + forecast_width, y + 48), radius=9, fill="#1976D2"
+        )
+        draw.rounded_rectangle(
+            (left, y + 58, left + stock_width, y + 101), radius=9, fill="#90A4AE"
+        )
+        draw.text(
+            (left + forecast_width + 12, y + 9),
+            f"预测 {forecast_units:.2f} 件",
+            font=font(19),
+            fill="#1976D2",
+        )
+        draw.text(
+            (left + stock_width + 12, y + 62),
+            f"库存 {int(current_stock)} 件",
+            font=font(19),
+            fill="#596579",
+        )
+        draw.text((1390, y + 35), row.status, font=font(18), fill=warning_color)
+
+    draw.text(
+        (125, 900),
+        "最低备货量 = 向上取整（未来 7 天预测销量 − 当前库存）；未包含安全库存和补货提前期",
+        font=font(21),
+        fill="#596579",
+    )
+    path = CHART_DIR / "forecast_inventory_restock_warning.png"
+    image.save(path)
+    return path, warning
+
+
 def write_results_preview(charts: list[Path], forecast_chart: Path) -> Path:
     """生成一个 Markdown 预览页，方便直接查看运行产生的图片。"""
     preview = """# 零售分析与销售预测图片
@@ -372,9 +552,17 @@ def write_results_preview(charts: list[Path], forecast_chart: Path) -> Path:
 
 ![各产品销售数量](charts/units_by_product.png)
 
+## 低需求产品库存积压预警
+
+![低需求产品库存积压预警](charts/inventory_overstock_warning.png)
+
 ## 未来 7 天销售额预测
 
 ![未来 7 天销售额预测](charts/forecast_7_day_revenue_by_product.png)
+
+## 未来 7 天库存紧张与备货预警
+
+![未来 7 天库存紧张与备货预警](charts/forecast_inventory_restock_warning.png)
 """
     path = OUTPUT_DIR / "results_preview.md"
     path.write_text(preview, encoding="utf-8")
@@ -391,7 +579,7 @@ def main() -> None:
     CHART_DIR.mkdir(parents=True, exist_ok=True)
 
     show_step(1, "读取并验证 CSV 数据")
-    products, sales, stores = load_and_validate()
+    products, sales, stores, inventory = load_and_validate()
 
     show_step(2, "建立 SQLite 数据库并执行 SQL 查询")
     detail, store_frame = run_sql_pipeline(products, sales, stores)
@@ -406,15 +594,27 @@ def main() -> None:
     for chart in charts:
         print(f"已生成：{chart}")
 
-    show_step(5, "建立未来 7 天销售基线预测")
+    show_step(5, "计算同期库销比并生成库存积压预警")
+    inventory_chart, inventory_risk = create_inventory_warning_chart(
+        products, sales, inventory
+    )
+    print(inventory_risk.to_string(index=False))
+    print(f"已生成：{inventory_chart}")
+
+    show_step(6, "建立未来 7 天销售基线预测")
     forecast, mae = build_sales_forecast(products, sales)
     forecast_chart = summarize_and_chart_forecast(forecast, mae)
     print(f"已生成：{forecast_chart}")
 
+    restock_chart, restock_warning = create_restock_warning_chart(forecast, inventory)
+    print("\n未来 7 天库存覆盖与备货建议：")
+    print(restock_warning.to_string(index=False))
+    print(f"已生成：{restock_chart}")
+
     preview = write_results_preview(charts, forecast_chart)
     print(f"图片预览页面：{preview}")
 
-    show_step(6, "演示完成")
+    show_step(7, "演示完成")
     print("本次演示已完成数据验证、SQL、Pandas、列表/字典、图表和预测。")
     print(f"预测图片保存位置：{forecast_chart.resolve()}")
     print(f"请打开图片预览页面：{preview.resolve()}")
