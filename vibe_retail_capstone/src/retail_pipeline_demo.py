@@ -262,7 +262,64 @@ def create_analysis_charts(
         output_name="charts/units_by_product.png",
         note="低销量表示潜在风险，不代表已经确认库存积压",
     )
-    return [store_chart, product_chart]
+    warning_chart = create_low_demand_warning_chart(product_summary)
+    return [store_chart, product_chart, warning_chart]
+
+
+def create_low_demand_warning_chart(product_summary: pd.DataFrame) -> Path:
+    """仅根据真实同期销量标记低需求产品，不推断实际库存数量。"""
+    ordered = product_summary.sort_values("total_units")
+    image = Image.new("RGB", (1600, 900), "white")
+    draw = ImageDraw.Draw(image)
+    title = "低需求产品潜在库存积压风险预警"
+    title_box = draw.textbbox((0, 0), title, font=font(40))
+    draw.text(((1600 - title_box[2]) / 2, 42), title, font=font(40), fill="#172033")
+    draw.text(
+        (220, 112),
+        "判断依据：同期销量低于 3 件标记为潜在风险",
+        font=font(23),
+        fill="#596579",
+    )
+
+    left, top, right, row_height = 430, 175, 1370, 125
+    maximum = max(float(ordered["total_units"].max()), 3) * 1.18
+    threshold_x = left + int(3 / maximum * (right - left))
+    draw.line(
+        (threshold_x, top - 12, threshold_x, top + row_height * len(ordered) - 25),
+        fill="#D32F2F",
+        width=4,
+    )
+    draw.text((threshold_x + 8, top - 46), "复核线 3 件", font=font(20), fill="#D32F2F")
+
+    for index, row in enumerate(ordered.itertuples(index=False)):
+        y = top + index * row_height
+        units = int(row.total_units)
+        label = PRODUCT_NAME_ZH.get(row.product_name, row.product_name)
+        is_risk = units < 3
+        color = "#D32F2F" if is_risk else "#2E7D32"
+        status = "潜在库存积压风险" if is_risk else "需求相对较高"
+        width = int(units / maximum * (right - left))
+        draw.text((40, y + 22), label, font=font(26), fill="#172033")
+        draw.rounded_rectangle(
+            (left, y + 12, left + width, y + 72), radius=11, fill=color
+        )
+        draw.text(
+            (left + width + 14, y + 24),
+            f"{units} 件｜{status}",
+            font=font(21),
+            fill=color,
+        )
+
+    draw.text(
+        (125, 845),
+        "重要说明：原始数据没有当前库存量，本图只能提示低需求风险，不能确认实际库存积压",
+        font=font(21),
+        fill="#596579",
+    )
+    path = CHART_DIR / "low_demand_overstock_risk.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+    return path
 
 
 # =============================================================================
@@ -328,7 +385,7 @@ def build_sales_forecast(
 
 
 def summarize_and_chart_forecast(forecast: pd.DataFrame, mae: float) -> Path:
-    """汇总预测、保存 CSV，并生成未来 7 天销售额图表。"""
+    """汇总预测、保存 CSV，并生成未来 7 天销量与销售额图表。"""
     summary = forecast.groupby(
         ["product_id", "product_name_zh"], as_index=False
     ).agg(
@@ -343,6 +400,8 @@ def summarize_and_chart_forecast(forecast: pd.DataFrame, mae: float) -> Path:
     summary.to_csv(FORECAST_DIR / "forecast_summary_by_product.csv", index=False)
 
     ordered = summary.sort_values("forecast_7_day_revenue")
+    units_ordered = summary.sort_values("forecast_7_day_units")
+    units_chart = create_forecast_units_alert_chart(units_ordered)
     chart = draw_horizontal_bar_chart(
         labels=list(ordered["product_name_zh"]),
         values=[float(value) for value in ordered["forecast_7_day_revenue"]],
@@ -357,7 +416,62 @@ def summarize_and_chart_forecast(forecast: pd.DataFrame, mae: float) -> Path:
     print(f"\n一步回测平均绝对误差（MAE）：{mae:.2f} 件")
     print(f"未来 7 天预计销量：{summary['forecast_7_day_units'].sum():.2f} 件")
     print(f"未来 7 天预计销售额：${summary['forecast_7_day_revenue'].sum():,.2f}")
+    print(f"已生成：{units_chart}")
     return chart
+
+
+def create_forecast_units_alert_chart(summary: pd.DataFrame) -> Path:
+    """展示预计销量，并提醒对高需求产品提前核查库存与补货条件。"""
+    image = Image.new("RGB", (1700, 930), "white")
+    draw = ImageDraw.Draw(image)
+    title = "未来 7 天预计销量与热销补货提醒"
+    title_box = draw.textbbox((0, 0), title, font=font(40))
+    draw.text(((1700 - title_box[2]) / 2, 40), title, font=font(40), fill="#172033")
+    draw.text(
+        (185, 110),
+        "预计销量达到 8 件：标记为热销关注，并提醒提前核查库存与补货周期",
+        font=font(22),
+        fill="#596579",
+    )
+
+    left, top, right, row_height = 420, 180, 1340, 125
+    maximum = max(float(summary["forecast_7_day_units"].max()), 8) * 1.15
+    threshold_x = left + int(8 / maximum * (right - left))
+    draw.line(
+        (threshold_x, top - 12, threshold_x, top + row_height * len(summary) - 25),
+        fill="#EF6C00",
+        width=4,
+    )
+    draw.text((threshold_x + 8, top - 46), "热销关注线 8 件", font=font(19), fill="#EF6C00")
+
+    for index, row in enumerate(summary.itertuples(index=False)):
+        y = top + index * row_height
+        units = float(row.forecast_7_day_units)
+        is_hot = units >= 8
+        color = "#EF6C00" if is_hot else "#1976D2"
+        status = "热销关注｜提前核查库存与补货" if is_hot else "常规关注"
+        width = int(units / maximum * (right - left))
+        draw.text((35, y + 22), row.product_name_zh, font=font(25), fill="#172033")
+        draw.rounded_rectangle(
+            (left, y + 12, left + width, y + 72), radius=11, fill=color
+        )
+        draw.text(
+            (left + width + 12, y + 24),
+            f"{units:.2f} 件｜{status}",
+            font=font(19),
+            fill=color,
+        )
+
+    draw.text(
+        (115, 865),
+        "提醒不代表已发生缺货；原始数据没有当前库存量，正式补货前必须核对真实库存和交付周期",
+        font=font(21),
+        fill="#596579",
+    )
+    path = CHART_DIR / "forecast_7_day_units_by_product.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+    return path
 
 
 def write_results_preview(charts: list[Path], forecast_chart: Path) -> Path:
@@ -372,9 +486,17 @@ def write_results_preview(charts: list[Path], forecast_chart: Path) -> Path:
 
 ![各产品销售数量](charts/units_by_product.png)
 
+## 低需求产品潜在库存积压风险
+
+![低需求产品潜在库存积压风险](charts/low_demand_overstock_risk.png)
+
 ## 未来 7 天销售额预测
 
 ![未来 7 天销售额预测](charts/forecast_7_day_revenue_by_product.png)
+
+## 未来 7 天预计销量
+
+![未来 7 天预计销量](charts/forecast_7_day_units_by_product.png)
 """
     path = OUTPUT_DIR / "results_preview.md"
     path.write_text(preview, encoding="utf-8")

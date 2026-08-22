@@ -15,7 +15,7 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 .venv/bin/python src/retail_pipeline_demo.py
 ```
 
-该文件把 CSV 验证、SQLite/SQL、Pandas、列表与字典、三张图表和未来 7 天预测放在一个脚本中，便于从上到下讲解代码。所有展示代码均集中在该文件中。
+该文件把 CSV 验证、SQLite/SQL、Pandas、列表与字典、低需求风险预警图和未来 7 天预测放在一个脚本中，便于从上到下讲解代码。所有展示代码均集中在该文件中。
 
 运行结束后打开 `deliverables/results_preview.md`，即可在一个页面中查看全部分析图和销售预测图。所有生成图片统一保存在 `deliverables/charts/`。
 
