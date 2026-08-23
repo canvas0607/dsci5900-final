@@ -2,8 +2,7 @@
 .venv/
 node_modules/
 
-# 零售项目运行生成文件：保留本地，不提交 Git
-vibe_retail_capstone/deliverables/charts/
+# 零售项目运行生成文件：预测明细等保留本地，不提交 Git
 vibe_retail_capstone/deliverables/forecast/
 vibe_retail_capstone/deliverables/exports/
 vibe_retail_capstone/deliverables/results_preview.md
