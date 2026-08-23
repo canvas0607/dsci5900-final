@@ -15,15 +15,15 @@
 
 ## 3. Python 代码文件
 
-- 文件：`src/retail_pipeline_demo.py`
+- 文件：`deliverables/03_analysis.py`
 - 格式：Python
 - 内容：单文件完成数据验证、SQLite/SQL、Pandas 操作、列表与字典、图表生成、回测和未来 7 天预测，适合课堂现场演示
 
 ## 4. 可视化成果
 
-- 运行 `.venv/bin/python src/retail_pipeline_demo.py` 后生成门店销售额、产品销量和未来 7 天预测图。
+- 运行 `.venv/bin/python deliverables/03_analysis.py` 后生成门店销售额、产品销量、低需求风险和未来 7 天预测图。
 
-图表均以 Pandas 清理、连接或聚合后的 DataFrame 为绘图数据。当前精简项目不保存生成后的图片文件。
+图表均以 Pandas 清理、连接或聚合后的 DataFrame 为绘图数据。所有最终 PNG 图片保存在 `deliverables/charts/`，并随项目提交。
 
 ## 5. 提示词日志（可选）
 

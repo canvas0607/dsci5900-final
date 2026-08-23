@@ -2,7 +2,7 @@
 零售数据分析与销售预测 - 单文件课堂演示版
 
 运行方式：
-    python src/retail_pipeline_demo.py
+    python deliverables/03_analysis.py
 
 本文件从上到下演示：
 CSV → 数据验证 → SQLite/SQL → Pandas → 列表/字典

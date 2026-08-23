@@ -46,7 +46,7 @@ description: 统一零售数据分析项目的中文展示与文件维护规范�
 2. 逐项核对五项必须保留的项目需求。
 3. 搜索代码和交付物中的英文展示字符串。
 4. 翻译展示字符串，但不更改数据结构或技术字段。
-5. 重新运行 `python src/retail_pipeline_demo.py`。
+5. 重新运行 `python deliverables/03_analysis.py`。
 6. 检查控制台输出、图片预览和最终报告。
 7. 验证中文展示、指标结果、风险措辞和五项需求均正确。
 
@@ -65,3 +65,4 @@ description: 统一零售数据分析项目的中文展示与文件维护规范�
 - 描述性分析图与销售预测图使用同一个 `CHART_DIR` 输出路径。
 - 更新图片路径后，同步修改 Markdown 预览页、README 和报告中的引用。
 - 运行演示代码后检查 `deliverables/charts/`，确认所有生成图片均集中在该目录。
+- `deliverables/charts/` 中的最终图片必须进入 Git 提交范围，不得被 `.gitignore` 排除。
