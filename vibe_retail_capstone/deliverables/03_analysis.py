@@ -552,8 +552,6 @@ def summarize_and_chart_forecast(
     mae: float,
 ) -> list[Path]:
     """汇总预测、保存 CSV，并生成销量与销售额两张时序折线图。"""
-def summarize_and_chart_forecast(forecast: pd.DataFrame, mae: float) -> Path:
-    """汇总预测、保存 CSV，并生成未来 7 天销售额图表。"""
     summary = forecast.groupby(
         ["product_id", "product_name_zh"], as_index=False
     ).agg(
@@ -569,15 +567,6 @@ def summarize_and_chart_forecast(forecast: pd.DataFrame, mae: float) -> Path:
 
     units_chart = create_forecast_trend_chart(history, forecast, summary, "units")
     revenue_chart = create_forecast_trend_chart(history, forecast, summary, "revenue")
-    ordered = summary.sort_values("forecast_7_day_revenue")
-    chart = draw_horizontal_bar_chart(
-        labels=list(ordered["product_name_zh"]),
-        values=[float(value) for value in ordered["forecast_7_day_revenue"]],
-        title="未来 7 天各产品销售额基线预测",
-        value_format="${:,.2f}",
-        output_name="charts/forecast_7_day_revenue_by_product.png",
-        note="教学型预测：历史数据仅 4 天，不能直接用于采购决策",
-    )
 
     print("未来 7 天产品预测汇总：")
     print(summary.sort_values("forecast_7_day_revenue", ascending=False).to_string(index=False))
@@ -594,7 +583,6 @@ def create_forecast_trend_chart(
     metric: str,
 ) -> Path:
     """把历史实际与未来 7 天预测画在同一条时间轴上。
-    return chart
 
     metric 取 "units" 或 "revenue"，两个口径复用同一套绘图逻辑。
     """
@@ -820,7 +808,8 @@ def draw_multi_series_line_chart(
     image.save(path)
     return path
 
-def write_results_preview(charts: list[Path], forecast_chart: Path) -> Path:
+
+def write_results_preview(charts: list[Path], forecast_charts: list[Path]) -> Path:
     """生成一个 Markdown 预览页，方便直接查看运行产生的图片。"""
     preview = """# 零售分析与销售预测图片
 
@@ -847,9 +836,6 @@ def write_results_preview(charts: list[Path], forecast_chart: Path) -> Path:
 ## 日销售额趋势：历史实际与未来 7 天预测
 
 ![日销售额趋势](charts/forecast_7_day_revenue_by_product.png)
-## 未来 7 天销售额预测
-
-![未来 7 天销售额预测](charts/forecast_7_day_revenue_by_product.png)
 """
     path = OUTPUT_DIR / "results_preview.md"
     path.write_text(preview, encoding="utf-8")
