@@ -59,23 +59,26 @@ JOIN products AS p
 GROUP BY p.category
 ORDER BY total_revenue DESC;
 
--- name: slow_movers
--- Products selling fewer than 3 units are flagged as potential overstock risks.
+-- name: sparse_demand
+-- Flag products with at most one calendar day of sales, including never-sold SKUs.
+-- This is sparse demand in the sample window, not confirmed overstock.
 SELECT
     p.product_id,
     p.product_name,
     p.category,
     COALESCE(SUM(s.quantity), 0) AS total_units,
+    COUNT(DISTINCT s.sale_date) AS days_with_sales,
     ROUND(COALESCE(SUM(s.total_amount), 0), 2) AS total_revenue
 FROM products AS p
 LEFT JOIN sales AS s
     ON p.product_id = s.product_id
 GROUP BY p.product_id, p.product_name, p.category
-HAVING COALESCE(SUM(s.quantity), 0) < 3
-ORDER BY total_units, p.product_name;
+HAVING COUNT(DISTINCT s.sale_date) <= 1
+ORDER BY days_with_sales, total_units, p.product_name;
 
 -- name: store_aov_with_minimum_sample
 -- HAVING removes stores with fewer than two observed transactions.
+-- Print filter counts in the demo: this sample still keeps all three stores.
 SELECT
     st.store_location,
     COUNT(s.sale_id) AS transaction_count,

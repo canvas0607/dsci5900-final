@@ -12,10 +12,10 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 在 `vibe_retail_capstone` 目录中运行单文件演示版：
 
 ```bash
-.venv/bin/python deliverables/03_analysis.py
+.venv/bin/python src/retail_pipeline_demo.py
 ```
 
-该文件把 CSV 验证、SQLite/SQL、Pandas、列表与字典、低需求风险预警图和未来 7 天预测放在一个脚本中，便于从上到下讲解代码。所有展示代码均集中在该文件中。
+该文件把 CSV 验证、SQLite/SQL、Pandas、列表与字典、三张图表和未来 7 天预测放在一个脚本中，便于从上到下讲解代码。所有展示代码均集中在该文件中。
 
 运行结束后打开 `deliverables/results_preview.md`，即可在一个页面中查看全部分析图和销售预测图。所有生成图片统一保存在 `deliverables/charts/`。
 
@@ -28,7 +28,7 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 ## 主要代码
 
 - `sql/retail_analysis.sql`：多表连接、分组与关键绩效指标查询
-- `deliverables/03_analysis.py`：包含全部分析和预测步骤的单文件课堂演示版
+- `src/retail_pipeline_demo.py`：包含全部分析和预测步骤的单文件课堂演示版
 
 ## 项目文档
 
@@ -39,14 +39,14 @@ CSV 原始数据 → 数据验证 → SQLite/SQL 数据提取
 
 ## 运行时输出
 
-运行 `.venv/bin/python deliverables/03_analysis.py` 后，程序会重新生成：
+运行 `.venv/bin/python src/retail_pipeline_demo.py` 后，程序会重新生成：
 
 - `deliverables/charts/*.png`
 - `deliverables/forecast/forecast_next_7_days.csv`
 - `deliverables/forecast/forecast_summary_by_product.csv`
 - `deliverables/results_preview.md`
 
-`deliverables/charts/*.png` 需要随项目提交；预测 CSV 和预览页属于可再生运行产物，由 `.gitignore` 排除。
+这些运行产物只保留在本地，并由 `.gitignore` 排除，不包含在代码提交中。
 
 ## 指标定义
 
